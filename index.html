@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banco de Alimentos · CRUD</title>
+  <style>
+    :root { --tinta:#12202e; --texto:#1d2733; --suave:#5d6b7a; --linha:#d9e0e7; --fundo:#eef2f5; --cartao:#fff; --destaque:#0b6e6e; --erro:#c62828; --ok:#1f7a46; --alerta:#b26a00; }
+    @media (prefers-color-scheme: dark) { :root { --texto:#e6ebf0; --suave:#9aa8b6; --linha:#2a3744; --fundo:#0d141b; --cartao:#131d27; --destaque:#4fc3c3; --erro:#ff7b7b; --ok:#5fd08f; --alerta:#f0b45a; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--fundo); color:var(--texto); font-family:"Segoe UI",system-ui,sans-serif; }
+    header { background:var(--tinta); color:#f2f6f9; padding:20px; }
+    header h1 { margin:0; font-size:1.375rem; }
+    main { max-width:1000px; margin:0 auto; padding:20px; }
+    nav { display:flex; gap:8px; margin-bottom:16px; }
+    nav button { padding:8px 16px; border:1px solid var(--linha); border-radius:8px; background:var(--cartao); color:var(--texto); font:inherit; cursor:pointer; }
+    nav button[aria-selected="true"] { background:var(--destaque); border-color:var(--destaque); color:#fff; }
+    .aviso { display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; border-left:4px solid; background:var(--cartao); }
+    .aviso.erro { display:block; border-color:var(--erro); color:var(--erro); }
+    .aviso.ok { display:block; border-color:var(--ok); color:var(--ok); }
+    section[hidden] { display:none; }
+    form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; align-items:end; padding:16px; background:var(--cartao); border:1px solid var(--linha); border-radius:10px; margin-bottom:16px; }
+    label { display:flex; flex-direction:column; gap:4px; font-size:.875rem; font-weight:600; }
+    input, select { height:38px; padding:0 10px; border:1px solid var(--linha); border-radius:8px; background:var(--cartao); color:var(--texto); font:inherit; }
+    button.pri, button.sec { height:38px; padding:0 14px; border-radius:8px; font:inherit; font-weight:600; cursor:pointer; }
+    button.pri { border:0; background:var(--destaque); color:#fff; }
+    button.sec { border:1px solid var(--linha); background:transparent; color:var(--texto); }
+    .tabela { overflow-x:auto; border:1px solid var(--linha); border-radius:10px; background:var(--cartao); }
+    table { width:100%; border-collapse:collapse; font-size:.9375rem; }
+    th, td { padding:10px 14px; text-align:left; }
+    th { color:var(--suave); font-size:.8125rem; border-bottom:1px solid var(--linha); }
+    tbody tr + tr td { border-top:1px solid var(--linha); }
+    td.acoes { white-space:nowrap; display:flex; gap:6px; }
+    td.acoes button { height:30px; padding:0 10px; border:1px solid var(--linha); border-radius:6px; background:transparent; color:var(--texto); cursor:pointer; font:inherit; font-size:.8125rem; }
+    td.acoes button.del:hover { border-color:var(--erro); color:var(--erro); }
+    .vazio { padding:20px; text-align:center; color:var(--suave); }
+    .tag { display:inline-block; margin-left:6px; font-size:.75rem; font-weight:600; }
+    .tag.vencido { color:var(--erro); }
+    .tag.breve { color:var(--alerta); }
+  </style>
+</head>
+<body>
+<header><h1>​Nutrir o Amanhã</h1></header>
+<main>
+  <nav role="tablist">
+    <button role="tab" id="aba-doadores" aria-selected="true">Doadores</button>
+    <button role="tab" id="aba-alimentos" aria-selected="false">Alimentos</button>
+  </nav>
+
+  <p class="aviso" id="aviso" role="alert"></p>
+
+  <!-- DOADORES -->
+  <section id="sec-doadores">
+    <form id="form-doador">
+      <input type="hidden" id="d-id">
+      <label>Nome <input id="d-nome" type="text"></label>
+      <label>Documento (único) <input id="d-documento" type="text"></label>
+      <label>Endereço <input id="d-endereco" type="text"></label>
+      <label>Telefone <input id="d-telefone" type="text"></label>
+      <label>Tipo
+        <select id="d-tipo">
+          <option value="">Selecione...</option>
+          <option>Pessoa Física</option>
+          <option>Pessoa Jurídica</option>
+        </select>
+      </label>
+      <button class="pri" type="submit" id="d-salvar">Cadastrar</button>
+      <button class="sec" type="button" id="d-cancelar" hidden>Cancelar</button>
+    </form>
+    <div class="tabela"><table>
+      <thead><tr><th>ID</th><th>Nome</th><th>Documento</th><th>Telefone</th><th>Tipo</th><th>Doações</th><th></th></tr></thead>
+      <tbody id="lista-doadores"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ALIMENTOS -->
+  <section id="sec-alimentos" hidden>
+    <form id="form-alimento">
+      <input type="hidden" id="a-id">
+      <label>Categoria <select id="a-categoria"></select></label>
+      <label>Doação <select id="a-doacao"></select></label>
+      <label>Nome <input id="a-nome" type="text"></label>
+      <label>Validade <input id="a-validade" type="date"></label>
+      <label>Unidade de medida
+        <select id="a-unidade">
+          <option value="">Selecione...</option>
+          <option>kg</option>
+          <option>L</option>
+          <option>un</option>
+          <option>pacote</option>
+          <option>lata</option>
+        </select>
+      </label>
+      <button class="pri" type="submit" id="a-salvar">Cadastrar</button>
+      <button class="sec" type="button" id="a-cancelar" hidden>Cancelar</button>
+    </form>
+    <div class="tabela"><table>
+      <thead><tr><th>ID</th><th>Alimento</th><th>Categoria</th><th>Doação</th><th>Validade</th><th>Unidade</th><th></th></tr></thead>
+      <tbody id="lista-alimentos"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
