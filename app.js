@@ -1,6 +1,4 @@
 /* ---------- Conexão (Supabase > Project Settings > API) ---------- */
-const SUPABASE_URL = "https://zaopleronvntsfmviukp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_LVDl2Yx0k8xY7xrVIy5-oQ_47D-wjJ_";
 const configurado = SUPABASE_URL.startsWith("http");
 const db = configurado ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
